@@ -1,0 +1,146 @@
+---
+title: "Untitled"
+format: html
+editor: visual
+---
+
+```{r}
+# Install if needed
+install.packages(c("ggdag", "dagitty", "tidyverse"))
+
+library(ggdag)
+library(dagitty)
+library(tidyverse)
+library(dplyr)
+
+# Define DAG
+dag <- dagify(
+  
+  Intensification ~ Climate + Storage,
+  PopulationIncrease ~ Intensification + SocialRelations,
+  SpecializedTechnology ~ Intensification + PopulationIncrease,
+  CircumscribedForagingRange ~ Intensification,
+  Regionalization ~ CircumscribedForagingRange,
+  
+  exposure = "Climate",
+  outcome = "Regionalization",
+  
+  coords = list(
+    x = c(
+      Climate = 1,
+      Storage = 1,
+      SocialRelations = 2,
+      Intensification = 3,
+      PopulationIncrease = 5,
+      SpecializedTechnology = 7,
+      CircumscribedForagingRange = 5,
+      Regionalization = 7
+    ),
+    
+    y = c(
+      Climate = 6,
+      Storage = 4,
+      SocialRelations = 2,
+      Intensification = 5,
+      PopulationIncrease = 5,
+      SpecializedTechnology = 3,
+      CircumscribedForagingRange = 7,
+      Regionalization = 7
+    )
+  )
+)
+
+
+# Nice labels
+labels <- c(
+  Climate = "Climate",
+  Storage = "Storage",
+  SocialRelations = "Social Relations",
+  Intensification = "Intensification",
+  PopulationIncrease = "Population Increase",
+  SpecializedTechnology = "Specialized Technology",
+  CircumscribedForagingRange = "Circumscribed\nForaging Range",
+  Regionalization = "Regionalization"
+)
+
+# Plot
+ggdag(dag,
+      text = FALSE
+      ) +
+  
+  geom_dag_edges(
+    edge_width = 1.2,
+    arrow_directed = grid::arrow(length = unit(10, "pt"),
+                                 type = "closed")
+  ) +
+  
+  geom_dag_point(
+    data = ~ subset(.x, name != "SocialRelations"),
+    size = 18,
+    shape = 21,
+    fill = "#F4F4F4",
+    color = "black",
+    stroke = 1.2
+  ) +
+  
+  geom_dag_point(
+  data = ~ subset(.x, name == "SocialRelations"),
+  fill = "darkorange",
+  shape = 22,
+  size = 18
+) +
+  
+  geom_dag_label_repel(
+    aes(label = labels[name]),
+    label.size = 0.2,
+    size = 5
+  ) +
+  
+  theme_dag() +
+  
+  theme(
+    text = element_text(family = "serif"),
+    plot.background = element_blank(),
+    panel.background = element_blank()
+  )
+```
+
+```{r}
+ggsave(
+  "causal_diagram.pdf",
+  width = 10,
+  height = 7
+)
+```
+
+```{r}
+library(ggplot2)
+
+dag <- dagitty('dag {
+  Climate -> Intensification
+  Storage -> Intensification
+  SocialRelations -> PopulationIncrease
+  Intensification -> PopulationIncrease
+  Intensification -> SpecializedTechnology
+  Intensification -> CircumscribedMobility
+  Intensification -> Storage
+  SpecializedTechnology -> Intensification
+  PopulationIncrease -> SpecializedTechnology
+  PopulationIncrease -> Intensification
+  CircumscribedMobility -> Regionalization
+  CircumscribedMobility -> Intensification 
+}')
+
+# Check for implied conditional independencies (testable predictions)
+impliedConditionalIndependencies(dag)
+
+# Find adjustment sets for a specific causal query
+# e.g., what do you need to control for to estimate the effect of
+# Intensification on Regionalization?
+adjustmentSets(dag, exposure = "Intensification", outcome = "SpecializedTechnology")
+
+# Plot it
+ggdag(dag, layout = "sugiyama") +
+  theme_dag() +
+  label("Testing Archaeological Intensification Model")
+```
